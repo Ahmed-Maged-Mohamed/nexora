@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { IS_DEMO } from '../services/api.js';
+import { resetDemoDb } from '../services/demoApi.js';
 import { Button } from './UI.jsx';
 
 const ROLE_LINKS = {
@@ -51,6 +53,14 @@ export function Layout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {IS_DEMO && (
+        <div className="bg-indigo-600 px-4 py-1.5 text-center text-xs font-medium text-white flex flex-wrap items-center justify-center gap-3">
+          <span>Interactive GitHub Pages Demo (fictional data stored in your browser). Run locally for the full Node.js + MySQL backend.</span>
+          <button onClick={resetDemoDb} className="rounded bg-white/20 px-2 py-0.5 hover:bg-white/30">
+            Reset Demo
+          </button>
+        </div>
+      )}
       {toast && (
         <div
           role="status"

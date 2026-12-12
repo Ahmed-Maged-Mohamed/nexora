@@ -3,6 +3,9 @@
 **NEXORA** connects verified industry companies with university student graduation project teams. Companies publish real-world challenges, student teams submit proposals (with optional private PDF attachments), companies evaluate proposals and offer sponsorship, and accepted offers launch milestone-tracked projects through completion and mutual reviews.
 
 > **Quiz & Code Walkthrough:** Read [`STUDY_GUIDE.md`](./STUDY_GUIDE.md) for a 100% plain-English breakdown of every file, how it works, and why each technology and pattern was chosen over alternatives.
+>
+> **Live Static Demo (GitHub Pages):** https://ahmed-maged-mohamed.github.io/nexora/  
+> *(GitHub Pages hosts static files only, so the live demo runs with `VITE_DEMO_MODE=true` using browser `localStorage` + fictional seed data. Run locally below for the real Node.js + Express + MySQL backend.)*
 
 ---
 

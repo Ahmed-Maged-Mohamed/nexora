@@ -1,7 +1,13 @@
+import { handleDemoRequest } from './demoApi.js';
+
+// True only in the static GitHub Pages demo build (VITE_DEMO_MODE=true)
+export const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
+
 // Single tiny fetch wrapper for the NEXORA REST API (SRS 5.3 + NFR-02 CSRF)
 let csrfToken = null;
 
 export async function ensureCsrf() {
+  if (IS_DEMO) return 'demo-csrf-token';
   if (csrfToken) return csrfToken;
   const res = await fetch('/api/auth/csrf', { credentials: 'include' });
   const json = await res.json();
@@ -10,6 +16,8 @@ export async function ensureCsrf() {
 }
 
 async function request(method, path, body) {
+  if (IS_DEMO) return handleDemoRequest(method, path, body);
+
   const headers = {};
   if (method !== 'GET' && method !== 'HEAD') {
     headers['X-CSRF-Token'] = await ensureCsrf();

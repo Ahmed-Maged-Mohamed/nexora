@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
+import { IS_DEMO } from '../services/api.js';
 import { Button, Card, ErrorBanner, Input, Select } from '../components/UI.jsx';
 
 export function LoginPage() {
@@ -18,12 +19,25 @@ export function LoginPage() {
     });
   };
 
+  const quickLogin = (email) =>
+    run(async () => {
+      await login({ email, password: 'Password123!' });
+      navigate('/dashboard');
+    });
+
   return (
     <Card className="mx-auto mt-6 max-w-md">
       <h1 className="mb-1 text-2xl font-bold">Sign In to NEXORA</h1>
       <p className="mb-4 text-xs text-slate-500">
         Demo accounts (password: <code>Password123!</code>): student@nexora.demo, nimbus@company.demo, admin@nexora.demo
       </p>
+      {IS_DEMO && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" className="text-xs px-2.5 py-1" onClick={() => quickLogin('student@nexora.demo')}>Demo Student</Button>
+          <Button type="button" variant="secondary" className="text-xs px-2.5 py-1" onClick={() => quickLogin('nimbus@company.demo')}>Demo Company</Button>
+          <Button type="button" variant="secondary" className="text-xs px-2.5 py-1" onClick={() => quickLogin('admin@nexora.demo')}>Demo Admin</Button>
+        </div>
+      )}
       <form onSubmit={submit} className="space-y-3">
         <ErrorBanner message={error} />
         <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
