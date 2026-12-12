@@ -1,24 +1,30 @@
+import { useEffect, useId, useRef } from 'react';
+
 // Reusable, accessible UI building blocks (SRS 5.1, NFR-07, NFR-16)
 export function Card({ children, className = '' }) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}>
+    <div className={`rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 ${className}`}>
       {children}
     </div>
   );
 }
 
+const BUTTON_STYLES = {
+  primary: 'bg-primary text-white hover:bg-primary/90 dark:text-slate-950 disabled:opacity-50',
+  secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
+  danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50',
+};
+
+// Shared by <Button> and by links that should look like buttons (<Link className={buttonClass()}>),
+// so a link never has to wrap a button.
+export function buttonClass(variant = 'primary', extra = '') {
+  return `inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${BUTTON_STYLES[variant]} ${extra}`;
+}
+
 export function Button({ children, variant = 'primary', className = '', ...props }) {
-  const styles = {
-    primary: 'bg-primary text-white hover:bg-indigo-600 disabled:opacity-50',
-    secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
-    danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50',
-    success: 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50',
-  };
   return (
-    <button
-      {...props}
-      className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-primary/60 ${styles[variant]} ${className}`}
-    >
+    <button {...props} className={buttonClass(variant, className)}>
       {children}
     </button>
   );
@@ -41,26 +47,31 @@ export function Field({ label, error, children, htmlFor }) {
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
 
+// The <label for> only works when the field has an id, so each field gets a unique one
+// from React's useId() unless the caller passes its own.
 export function Input({ label, error, id, ...props }) {
+  const fieldId = useId();
   return (
-    <Field label={label} error={error} htmlFor={id}>
-      <input id={id} {...props} className={`${inputCls} ${props.className || ''}`} />
+    <Field label={label} error={error} htmlFor={id || fieldId}>
+      <input id={id || fieldId} {...props} className={`${inputCls} ${props.className || ''}`} />
     </Field>
   );
 }
 
 export function Textarea({ label, error, id, ...props }) {
+  const fieldId = useId();
   return (
-    <Field label={label} error={error} htmlFor={id}>
-      <textarea id={id} rows={3} {...props} className={`${inputCls} ${props.className || ''}`} />
+    <Field label={label} error={error} htmlFor={id || fieldId}>
+      <textarea id={id || fieldId} rows={3} {...props} className={`${inputCls} ${props.className || ''}`} />
     </Field>
   );
 }
 
 export function Select({ label, error, id, children, ...props }) {
+  const fieldId = useId();
   return (
-    <Field label={label} error={error} htmlFor={id}>
-      <select id={id} {...props} className={`${inputCls} ${props.className || ''}`}>
+    <Field label={label} error={error} htmlFor={id || fieldId}>
+      <select id={id || fieldId} {...props} className={`${inputCls} ${props.className || ''}`}>
         {children}
       </select>
     </Field>
@@ -99,13 +110,31 @@ export function StatusBadge({ status }) {
   );
 }
 
-export function ErrorBanner({ message }) {
+// Deadlines show a countdown next to the date, because the countdown is what a team plans around.
+export function DueDate({ date }) {
+  const days = Math.ceil((new Date(date) - Date.now()) / 86_400_000);
+  const countdown = days < 0 ? 'Deadline passed' : days === 0 ? 'Due today' : `Due in ${days} day${days === 1 ? '' : 's'}`;
+  return (
+    <span className="tabular-nums">
+      <strong className="font-semibold">{countdown}</strong> · {new Date(date).toLocaleDateString()}
+    </span>
+  );
+}
+
+// Pass onRetry when the error came from loading the page, so the user has a way forward.
+export function ErrorBanner({ message, onRetry }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
-      {message}
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
+      <span>{message}</span>
+      {onRetry && <Button variant="secondary" onClick={onRetry}>Try again</Button>}
     </div>
   );
+}
+
+// Used by every page when its first load fails: shows the error instead of a misleading empty list.
+export function LoadError({ message }) {
+  return <ErrorBanner message={`Couldn't load this page. ${message}`} onRetry={() => window.location.reload()} />;
 }
 
 export function EmptyState({ title, description, action }) {
@@ -120,24 +149,40 @@ export function EmptyState({ title, description, action }) {
 
 export function Spinner() {
   return (
-    <div className="flex items-center justify-center py-12" aria-label="Loading">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+    <div className="flex items-center justify-center py-12" role="status" aria-label="Loading">
+      <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-primary border-t-transparent" />
     </div>
   );
 }
 
+// Built on the native <dialog> element: showModal() gives focus trapping, Escape to close
+// and a backdrop for free. Escape fires "cancel", which we route to onClose.
 export function Modal({ open, title, onClose, children }) {
-  if (!open) return null;
+  const ref = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    if (open) ref.current.showModal();
+    else ref.current.close();
+  }, [open]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl dark:bg-slate-900">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-bold">{title}</h3>
-          <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-slate-600">✕</button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      className="w-full max-w-lg rounded-xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-slate-100"
+    >
+      {open && (
+        <>
+          <div className="mb-4 flex items-center justify-between">
+            <h3 id={titleId} className="text-lg font-bold">{title}</h3>
+            <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">✕</button>
+          </div>
+          {children}
+        </>
+      )}
+    </dialog>
   );
 }
 

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
-import { Button, Card, ErrorBanner, Select, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
+import { Button, Card, DueDate, ErrorBanner, LoadError, Select, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
 import { ReportModal } from '../components/ReportModal.jsx';
 
 // FR-04 & FR-22..26: Challenge details + Team Leader proposal submission with optional PDF
@@ -13,6 +13,7 @@ export function ChallengeDetailPage() {
   const [challenge, setChallenge] = useState(null);
   const [leaderTeams, setLeaderTeams] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
 
   const [teamId, setTeamId] = useState('');
@@ -25,6 +26,7 @@ export function ChallengeDetailPage() {
     api
       .get(`/challenges/${id}`)
       .then((d) => setChallenge(d.challenge))
+      .catch((err) => { if (err.status !== 404) setLoadError(err.message); })
       .finally(() => setLoading(false));
 
     if (user?.role === 'STUDENT') {
@@ -54,7 +56,15 @@ export function ChallengeDetailPage() {
   };
 
   if (loading) return <Spinner />;
-  if (!challenge) return <Card>Challenge not found.</Card>;
+  if (loadError) return <LoadError message={loadError} />;
+  if (!challenge) {
+    return (
+      <Card>
+        This challenge doesn't exist or was removed.{' '}
+        <Link to="/challenges" className="font-semibold text-primary hover:underline">Browse open challenges</Link>
+      </Card>
+    );
+  }
 
   const deadlinePassed = new Date(challenge.deadline) <= new Date();
 
@@ -63,9 +73,9 @@ export function ChallengeDetailPage() {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-secondary">{challenge.category?.name} • {challenge.difficulty}</p>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{challenge.category?.name} • {challenge.difficulty}</p>
             <h1 className="mt-1 text-2xl font-bold">{challenge.title}</h1>
-            <p className="text-sm text-slate-500">By {challenge.company?.companyName} ({challenge.company?.location || 'N/A'})</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">By {challenge.company?.companyName} ({challenge.company?.location || 'N/A'})</p>
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge status={challenge.status} />
@@ -77,10 +87,10 @@ export function ChallengeDetailPage() {
         <p className="whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{challenge.description}</p>
 
         <div className="grid gap-3 rounded-lg bg-slate-50 p-4 text-xs md:grid-cols-4 dark:bg-slate-800/60">
-          <div><span className="text-slate-500">Deadline</span><p className="font-semibold">{new Date(challenge.deadline).toLocaleDateString()}</p></div>
-          <div><span className="text-slate-500">Budget Range</span><p className="font-semibold">{challenge.budgetMax ? `${challenge.budgetMin || 0} – ${challenge.budgetMax}` : 'Not specified'}</p></div>
-          <div><span className="text-slate-500">Suggested Team</span><p className="font-semibold">{challenge.teamSize || 'Flexible'}</p></div>
-          <div><span className="text-slate-500">Proposals</span><p className="font-semibold">{challenge._count?.proposals || 0}</p></div>
+          <div><span className="text-slate-500 dark:text-slate-400">Deadline</span><p><DueDate date={challenge.deadline} /></p></div>
+          <div><span className="text-slate-500 dark:text-slate-400">Budget Range</span><p className="font-semibold">{challenge.budgetMax ? `${challenge.budgetMin || 0} – ${challenge.budgetMax}` : 'Not specified'}</p></div>
+          <div><span className="text-slate-500 dark:text-slate-400">Suggested Team</span><p className="font-semibold">{challenge.teamSize || 'Flexible'}</p></div>
+          <div><span className="text-slate-500 dark:text-slate-400">Proposals</span><p className="font-semibold">{challenge._count?.proposals || 0}</p></div>
         </div>
 
         {challenge.deliverables && (
@@ -102,7 +112,7 @@ export function ChallengeDetailPage() {
         <Card>
           <h2 className="mb-3 text-lg font-bold">Submit Team Proposal</h2>
           {leaderTeams.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Only a team leader can submit a proposal. <Link to="/teams" className="font-semibold text-primary underline">Create a team first</Link>.
             </p>
           ) : (

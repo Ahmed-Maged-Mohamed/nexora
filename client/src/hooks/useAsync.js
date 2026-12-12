@@ -13,7 +13,7 @@ export function useAsync() {
     try {
       return await fn();
     } catch (err) {
-      setError(err.message || 'Something went wrong.');
+      setError(err.message || 'The request failed. Please try again.');
       if (err.details) setFieldErrors(err.details);
       throw err;
     } finally {

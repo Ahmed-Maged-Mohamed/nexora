@@ -31,7 +31,6 @@ export function AuthProvider({ children }) {
   const login = async (credentials) => {
     const data = await api.post('/auth/login', credentials);
     setUser(data.user);
-    showToast('Welcome back!');
     return data.user;
   };
 

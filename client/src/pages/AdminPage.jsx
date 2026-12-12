@@ -124,7 +124,7 @@ export function AdminPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="font-bold">{c.companyName}</h2>
-                      <p className="text-xs text-slate-500">{c.user.email} • {c.industry} • Reg: {c.registrationRef || 'N/A'}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{c.user.email} • {c.industry} • Reg: {c.registrationRef || 'N/A'}</p>
                     </div>
                     <StatusBadge status={c.verificationStatus} />
                   </div>
@@ -159,7 +159,7 @@ export function AdminPage() {
                 <Card key={u.id} className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold text-sm">{u.email} ({u.role})</p>
-                    <p className="text-xs text-slate-500">{u.studentProfile?.fullName || u.companyProfile?.companyName || 'Administrator'}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{u.studentProfile?.fullName || u.companyProfile?.companyName || 'Administrator'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={u.status} />
@@ -183,7 +183,7 @@ export function AdminPage() {
                 <Card key={c.id} className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-bold text-sm">{c.title} {c.isFeatured && '⭐'}</p>
-                    <p className="text-xs text-slate-500">{c.company.companyName} • {c.category.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{c.company.companyName} • {c.category.name}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={c.status} />
@@ -216,8 +216,8 @@ export function AdminPage() {
               {categories.map((cat) => (
                 <Card key={cat.id} className="flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-sm">{cat.name} <span className="text-xs text-slate-500">({cat.slug})</span></p>
-                    <p className="text-xs text-slate-500">{cat.description}</p>
+                    <p className="font-semibold text-sm">{cat.name} <span className="text-xs text-slate-500 dark:text-slate-400">({cat.slug})</span></p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{cat.description}</p>
                   </div>
                   <Button variant="secondary" className="text-xs" onClick={() => toggleCategory(cat)}>
                     {cat.isActive ? 'Deactivate' : 'Activate'}

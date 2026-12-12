@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
-import { Button, Card, EmptyState, Spinner } from '../components/UI.jsx';
+import { Button, Card, EmptyState, LoadError, Spinner } from '../components/UI.jsx';
 
 // FR-39 & FR-40: View notifications and mark one or all as read
 export function NotificationsPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = () => {
     setLoading(true);
-    api.get('/notifications').then((d) => setItems(d.notifications)).finally(() => setLoading(false));
+    api.get('/notifications').then((d) => setItems(d.notifications)).catch((err) => setLoadError(err.message)).finally(() => setLoading(false));
   };
   useEffect(load, []);
 
@@ -25,6 +26,7 @@ export function NotificationsPage() {
   };
 
   if (loading) return <Spinner />;
+  if (loadError) return <LoadError message={loadError} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">

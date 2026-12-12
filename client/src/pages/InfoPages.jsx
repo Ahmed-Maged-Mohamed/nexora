@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { Button, Card, ErrorBanner, Input, Textarea } from '../components/UI.jsx';
+import { Button, Card, ErrorBanner, Input, Textarea, buttonClass } from '../components/UI.jsx';
 
 // FR-03: About Us, How It Works, Contact Us, Privacy Policy, Terms of Use, 404
 export function AboutPage() {
@@ -12,7 +12,7 @@ export function AboutPage() {
       <p className="text-sm text-slate-600 dark:text-slate-300">
         NEXORA bridges the gap between university graduation project teams and verified industry partners. Companies share practical problems they want explored, and student teams build real, milestone-tracked prototypes with sponsorship support.
       </p>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         Note: Seeded demonstration companies, universities, and figures are fictional and provided solely for academic demonstration.
       </p>
     </Card>
@@ -95,8 +95,8 @@ export function NotFoundPage() {
   return (
     <Card className="mx-auto max-w-md py-12 text-center">
       <h1 className="text-4xl font-bold text-primary">404</h1>
-      <p className="mt-2 text-sm text-slate-500">The page you requested does not exist.</p>
-      <Link to="/" className="mt-4 inline-block"><Button>Back to Home</Button></Link>
+      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">The page you requested does not exist.</p>
+      <Link to="/" className={buttonClass('primary', 'mt-4')}>Back to home</Link>
     </Card>
   );
 }

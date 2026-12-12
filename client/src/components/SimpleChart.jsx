@@ -13,12 +13,12 @@ export function SimpleChart({ title, items = [] }) {
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex justify-between text-xs font-medium">
-                <span>{item.label}</span>
+                <span className="inline-block first-letter:uppercase">{item.label.toLowerCase()}</span>
                 <span>{item.value}</span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary via-secondary to-accent transition-all"
+                  className="h-full rounded-full bg-primary transition-[width]"
                   style={{ width: `${pct}%` }}
                 />
               </div>

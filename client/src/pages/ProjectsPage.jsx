@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, Select, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
+import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, Select, LoadError, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
 
 // FR-34..38: Sponsored Projects, Milestones, Progress, Approvals, Completion & Reviews
 export function ProjectsPage() {
   const { user, showToast } = useAuth();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [msModal, setMsModal] = useState(null); // { projectId, milestone? }
   const [msForm, setMsForm] = useState({ title: '', description: '', dueDate: '', sortOrder: 1 });
   const [submitForms, setSubmitForms] = useState({});
@@ -18,7 +19,7 @@ export function ProjectsPage() {
 
   const load = () => {
     setLoading(true);
-    api.get('/projects').then((d) => setProjects(d.projects)).finally(() => setLoading(false));
+    api.get('/projects').then((d) => setProjects(d.projects)).catch((err) => setLoadError(err.message)).finally(() => setLoading(false));
   };
   useEffect(load, []);
 
@@ -99,6 +100,7 @@ export function ProjectsPage() {
   };
 
   if (loading) return <Spinner />;
+  if (loadError) return <LoadError message={loadError} />;
 
   return (
     <div className="space-y-6">
@@ -116,7 +118,7 @@ export function ProjectsPage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold">{p.title}</h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Sponsor: {p.proposal.challenge.company.companyName} • Team: {p.proposal.team.name} • Support: {p.sponsorship.supportType}
                   </p>
                 </div>
@@ -142,14 +144,14 @@ export function ProjectsPage() {
               {/* Milestones List (FR-34..36) */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold">Milestones ({p.milestones.filter((m) => m.status === 'APPROVED').length}/{p.milestones.length} Approved)</h3>
-                {p.milestones.length === 0 && <p className="text-xs text-slate-500">No milestones defined yet.</p>}
+                {p.milestones.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">No milestones defined yet.</p>}
                 {p.milestones.map((m) => (
                   <div key={m.id} className="rounded-lg border border-slate-200 p-4 space-y-2 dark:border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-xs font-bold text-primary">#{m.sortOrder}</span>{' '}
                         <span className="font-semibold">{m.title}</span>
-                        <span className="ml-2 text-xs text-slate-500">Due {new Date(m.dueDate).toLocaleDateString()}</span>
+                        <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">Due {new Date(m.dueDate).toLocaleDateString()}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <StatusBadge status={m.status} />

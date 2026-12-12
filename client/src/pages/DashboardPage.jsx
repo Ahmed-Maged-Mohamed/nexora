@@ -1,30 +1,61 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { Card, Spinner, StatusBadge } from '../components/UI.jsx';
+import { Card, LoadError, Spinner, StatusBadge, buttonClass } from '../components/UI.jsx';
 import { SimpleChart } from '../components/SimpleChart.jsx';
+
+// The one thing each role most often comes here to do
+const NEXT_STEP = {
+  STUDENT: { to: '/challenges', label: 'Find a challenge to apply for' },
+  COMPANY: { to: '/company/challenges', label: 'Publish a challenge' },
+  ADMIN: { to: '/admin', label: 'Review pending companies' },
+};
+
+// Each number opens the page where it can be acted on
+const METRIC_LINKS = {
+  'My Teams': '/teams',
+  'Proposals Sent': '/proposals',
+  'Sponsored Projects': '/projects',
+  'Unread Alerts': '/notifications',
+  'My Challenges': '/company/challenges',
+  'Proposals Received': '/proposals',
+  'Pending Offers': '/proposals',
+  'Total Users': '/admin',
+  'Pending Companies': '/admin',
+  'Open Challenges': '/challenges',
+  'Open Reports': '/admin',
+};
 
 // FR-41 & FR-43: Role-specific dashboards from live MySQL data
 export function DashboardPage() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    api.get('/users/dashboard').then(setData).finally(() => setLoading(false));
+    api.get('/users/dashboard').then(setData).catch((err) => setLoadError(err.message)).finally(() => setLoading(false));
   }, []);
 
   if (loading) return <Spinner />;
+  if (loadError) return <LoadError message={loadError} />;
+
+  const next = NEXT_STEP[user.role];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{user.role} Dashboard</h1>
-        {data?.verificationStatus && (
-          <div className="flex items-center gap-2 text-sm">
-            <span>Verification:</span>
-            <StatusBadge status={data.verificationStatus} />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          {data?.verificationStatus && (
+            <p className="mt-1 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              Company verification: <StatusBadge status={data.verificationStatus} />
+            </p>
+          )}
+        </div>
+        {next && data?.verificationStatus !== 'PENDING' && (
+          <Link to={next.to} className={buttonClass()}>{next.label}</Link>
         )}
       </div>
 
@@ -36,14 +67,22 @@ export function DashboardPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {(data?.metrics || []).map((m) => (
-          <Card key={m.label}>
-            <p className="text-xs text-slate-500">{m.label}</p>
-            <p className="mt-1 text-3xl font-bold text-primary">{m.value}</p>
-          </Card>
-        ))}
-      </div>
+      <Card className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
+        {(data?.metrics || []).map((m) => {
+          const to = METRIC_LINKS[m.label];
+          const content = (
+            <>
+              <span className="block text-3xl font-bold tabular-nums">{m.value}</span>
+              <span className="text-sm text-slate-600 dark:text-slate-300">{m.label}</span>
+            </>
+          );
+          return to ? (
+            <Link key={m.label} to={to} className="rounded-lg hover:text-primary">{content}</Link>
+          ) : (
+            <div key={m.label}>{content}</div>
+          );
+        })}
+      </Card>
 
       {data?.chart && <SimpleChart title={data.chart.title} items={data.chart.items} />}
     </div>

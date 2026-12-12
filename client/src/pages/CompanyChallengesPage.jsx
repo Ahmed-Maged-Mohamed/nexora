@@ -171,7 +171,7 @@ export function CompanyChallengesPage() {
                   <h3 className="font-bold">{c.title}</h3>
                   <StatusBadge status={c.status} />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {c.category?.name} • Due {new Date(c.deadline).toLocaleDateString()} • {c._count?.proposals || 0} proposals
                 </p>
               </div>

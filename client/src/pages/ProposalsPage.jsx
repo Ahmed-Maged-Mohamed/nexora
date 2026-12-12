@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
+import { Button, Card, ConfirmDialog, EmptyState, Input, Modal, LoadError, Spinner, StatusBadge, Textarea } from '../components/UI.jsx';
 
 // FR-25..33: Proposals (evaluation, withdrawal, PDF download) & Sponsorship Offers
 export function ProposalsPage() {
   const { user, showToast } = useAuth();
   const [proposals, setProposals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [feedbackMap, setFeedbackMap] = useState({});
   const [offerModal, setOfferModal] = useState(null);
   const [offerForm, setOfferForm] = useState({ supportType: '', offeredAmount: '', terms: '', expiryDate: '' });
@@ -15,7 +16,7 @@ export function ProposalsPage() {
 
   const load = () => {
     setLoading(true);
-    api.get('/proposals').then((d) => setProposals(d.proposals)).finally(() => setLoading(false));
+    api.get('/proposals').then((d) => setProposals(d.proposals)).catch((err) => setLoadError(err.message)).finally(() => setLoading(false));
   };
   useEffect(load, []);
 
@@ -71,6 +72,7 @@ export function ProposalsPage() {
   };
 
   if (loading) return <Spinner />;
+  if (loadError) return <LoadError message={loadError} />;
 
   return (
     <div className="space-y-6">
@@ -91,7 +93,7 @@ export function ProposalsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-bold">{p.challenge.title}</h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Team: <strong>{p.team.name}</strong> ({p.team.university}) • Company: {p.challenge.company.companyName}
                     </p>
                   </div>
@@ -111,7 +113,7 @@ export function ProposalsPage() {
                         href={`/api/proposals/${p.id}/attachments/${a.id}`}
                         className="rounded-lg border border-primary/40 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/10"
                       >
-                        📄 Download {a.originalName} ({Math.round(a.sizeBytes / 1024)} KB)
+                        Download {a.originalName} ({Math.round(a.sizeBytes / 1024)} KB)
                       </a>
                     ))}
                   </div>
@@ -159,7 +161,7 @@ export function ProposalsPage() {
                 {/* Sponsorship Offers List (FR-31..33) */}
                 {p.sponsorships.length > 0 && (
                   <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <h3 className="text-xs font-bold uppercase text-slate-500">Sponsorship Offers</h3>
+                    <h3 className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Sponsorship Offers</h3>
                     {p.sponsorships.map((s) => (
                       <div key={s.id} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800/60 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -169,7 +171,7 @@ export function ProposalsPage() {
                           <StatusBadge status={s.status} />
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300">{s.terms}</p>
-                        <p className="text-xs text-slate-500">Expires: {new Date(s.expiryDate).toLocaleDateString()}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Expires: {new Date(s.expiryDate).toLocaleDateString()}</p>
 
                         {s.status === 'PENDING' && isLeader && (
                           <div className="flex gap-2">

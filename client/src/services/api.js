@@ -31,12 +31,18 @@ async function request(method, path, body) {
     payload = JSON.stringify(body);
   }
 
-  const res = await fetch(`/api${path}`, {
-    method,
-    credentials: 'include', // Send HttpOnly JWT + CSRF cookies
-    headers,
-    body: payload,
-  });
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: 'include', // Send HttpOnly JWT + CSRF cookies
+      headers,
+      body: payload,
+    });
+  } catch {
+    // fetch only throws when the server can't be reached at all
+    throw new Error("Can't reach the NEXORA server. Check your connection and try again.");
+  }
 
   const json = await res.json().catch(() => ({ success: false, error: { message: 'Invalid server response' } }));
   if (!res.ok || !json.success) {

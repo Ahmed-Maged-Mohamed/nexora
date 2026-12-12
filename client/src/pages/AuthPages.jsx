@@ -28,7 +28,7 @@ export function LoginPage() {
   return (
     <Card className="mx-auto mt-6 max-w-md">
       <h1 className="mb-1 text-2xl font-bold">Sign In to NEXORA</h1>
-      <p className="mb-4 text-xs text-slate-500">
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
         Demo accounts (password: <code>Password123!</code>): student@nexora.demo, nimbus@company.demo, admin@nexora.demo
       </p>
       {IS_DEMO && (
@@ -44,7 +44,7 @@ export function LoginPage() {
         <Input label="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
         <Button type="submit" disabled={loading} className="w-full">{loading ? 'Signing in...' : 'Login'}</Button>
       </form>
-      <p className="mt-4 text-center text-xs text-slate-500">
+      <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
         No account yet? <Link to="/register" className="font-semibold text-primary hover:underline">Register</Link>
       </p>
     </Card>
@@ -102,7 +102,7 @@ export function RegisterPage() {
           {loading ? 'Creating account...' : 'Register'}
         </Button>
       </form>
-      <p className="mt-4 text-center text-xs text-slate-500">
+      <p className="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">
         Already registered? <Link to="/login" className="font-semibold text-primary hover:underline">Login</Link>
       </p>
     </Card>
