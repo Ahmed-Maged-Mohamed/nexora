@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: 79 70 229; /* #4F46E5: 6.3:1 on white */
+  }
+  .dark {
+    --primary: 129 140 248; /* #818CF8: 6.0:1 on slate-900 */
+  }
+
+  h1, h2, h3 {
+    @apply font-heading tracking-tight;
+  }
+
+  /* One visible keyboard focus style for every link, button and control */
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,410 @@
+// NEXORA MySQL Database Schema (All 17 entities from SRS Tables 25 & 26)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums (aligned with SRS Table 23 & Table 25) ────────────────────────────
+enum Role {
+  STUDENT
+  COMPANY
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TeamRole {
+  LEADER
+  MEMBER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum ChallengeStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Visibility {
+  PUBLIC
+  REGISTERED_ONLY
+}
+
+enum ProposalStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum SponsorshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum MilestoneStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REVISION_REQUESTED
+}
+
+enum ReportTargetType {
+  CHALLENGE
+  PROPOSAL
+  COMPANY
+  USER
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+// ── 1. Users ────────────────────────────────────────────────────────────────
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  role         Role
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  studentProfile    StudentProfile?
+  companyProfile    CompanyProfile?  @relation("CompanyOwner")
+  verifiedCompanies CompanyProfile[] @relation("VerifiedByAdmin")
+  notifications     Notification[]
+  reviews           Review[]
+  reports           Report[]
+
+  @@map("users")
+}
+
+// ── 2. Student Profiles (1 : 0..1 with User) ────────────────────────────────
+model StudentProfile {
+  id             Int     @id @default(autoincrement())
+  userId         Int     @unique @map("user_id")
+  fullName       String  @map("full_name")
+  university     String  @default("")
+  faculty        String  @default("")
+  department     String  @default("")
+  level          String  @default("")
+  graduationYear Int?    @map("graduation_year")
+  gpa            String  @default("")
+  specialization String  @default("")
+  skills         String  @default("") @db.Text // comma-separated for simplicity
+  bio            String  @default("") @db.Text
+  portfolioLinks String  @default("") @map("portfolio_links") @db.Text
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdTeams Team[]           @relation("TeamCreator")
+  memberships  TeamMember[]
+  invitations  TeamInvitation[]
+
+  @@map("student_profiles")
+}
+
+// ── 3. Company Profiles (1 : 0..1 with User, NFR-18 auditability) ───────────
+model CompanyProfile {
+  id                 Int                @id @default(autoincrement())
+  userId             Int                @unique @map("user_id")
+  companyName        String             @map("company_name")
+  industry           String             @default("")
+  description        String             @default("") @db.Text
+  website            String             @default("")
+  location           String             @default("")
+  size               String             @default("")
+  registrationRef    String             @default("") @map("registration_ref")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  verificationNotes  String             @default("") @map("verification_notes") @db.Text
+  verifiedAt         DateTime?          @map("verified_at")
+  verifiedById       Int?               @map("verified_by_id")
+
+  user       User        @relation("CompanyOwner", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy User?       @relation("VerifiedByAdmin", fields: [verifiedById], references: [id], onDelete: SetNull)
+  challenges Challenge[]
+
+  @@map("company_profiles")
+}
+
+// ── 4. Teams ────────────────────────────────────────────────────────────────
+model Team {
+  id             Int      @id @default(autoincrement())
+  name           String
+  description    String   @default("") @db.Text
+  university     String   @default("")
+  specialization String   @default("")
+  maxSize        Int      @default(5) @map("max_size")
+  creatorId      Int      @map("creator_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  creator     StudentProfile   @relation("TeamCreator", fields: [creatorId], references: [id])
+  members     TeamMember[]
+  invitations TeamInvitation[]
+  proposals   Proposal[]
+
+  @@map("teams")
+}
+
+// ── 5. Team Members (M : N junction between StudentProfile and Team) ────────
+model TeamMember {
+  id        Int      @id @default(autoincrement())
+  teamId    Int      @map("team_id")
+  studentId Int      @map("student_id")
+  role      TeamRole @default(MEMBER)
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  team    Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, studentId])
+  @@map("team_members")
+}
+
+// ── 6. Team Invitations ─────────────────────────────────────────────────────
+model TeamInvitation {
+  id               Int              @id @default(autoincrement())
+  teamId           Int              @map("team_id")
+  invitedStudentId Int              @map("invited_student_id")
+  status           InvitationStatus @default(PENDING)
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  team           Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  invitedStudent StudentProfile @relation(fields: [invitedStudentId], references: [id], onDelete: Cascade)
+
+  @@map("team_invitations")
+}
+
+// ── 7. Categories ───────────────────────────────────────────────────────────
+model Category {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  slug        String      @unique
+  description String      @default("") @db.Text
+  isActive    Boolean     @default(true) @map("is_active")
+  challenges  Challenge[]
+
+  @@map("categories")
+}
+
+// ── 8. Challenges ───────────────────────────────────────────────────────────
+model Challenge {
+  id             Int             @id @default(autoincrement())
+  companyId      Int             @map("company_id")
+  categoryId     Int             @map("category_id")
+  title          String
+  summary        String          @db.Text
+  description    String          @db.Text
+  deliverables   String          @default("") @db.Text
+  requiredSkills String          @default("") @map("required_skills") @db.Text
+  difficulty     Difficulty      @default(INTERMEDIATE)
+  visibility     Visibility      @default(PUBLIC)
+  deadline       DateTime
+  budgetMin      Decimal?        @map("budget_min") @db.Decimal(12, 2)
+  budgetMax      Decimal?        @map("budget_max") @db.Decimal(12, 2)
+  teamSize       Int?            @map("team_size")
+  status         ChallengeStatus @default(DRAFT)
+  isFeatured     Boolean         @default(false) @map("is_featured")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  company   CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  category  Category       @relation(fields: [categoryId], references: [id])
+  proposals Proposal[]
+
+  @@map("challenges")
+}
+
+// ── 9. Proposals (BR-06: unique challenge + team even if WITHDRAWN) ─────────
+model Proposal {
+  id             Int            @id @default(autoincrement())
+  challengeId    Int            @map("challenge_id")
+  teamId         Int            @map("team_id")
+  description    String         @db.Text
+  status         ProposalStatus @default(SUBMITTED)
+  isConfidential Boolean        @default(false) @map("is_confidential")
+  feedback       String         @default("") @db.Text
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  challenge    Challenge            @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  team         Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  attachments  ProposalAttachment[]
+  sponsorships Sponsorship[]
+  project      Project?
+
+  @@unique([challengeId, teamId])
+  @@map("proposals")
+}
+
+// ── 10. Proposal Attachments (Private PDF <= 5 MB) ──────────────────────────
+model ProposalAttachment {
+  id           Int      @id @default(autoincrement())
+  proposalId   Int      @map("proposal_id")
+  originalName String   @map("original_name")
+  storedName   String   @map("stored_name")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  storagePath  String   @map("storage_path")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@map("proposal_attachments")
+}
+
+// ── 11. Sponsorships ────────────────────────────────────────────────────────
+model Sponsorship {
+  id            Int               @id @default(autoincrement())
+  proposalId    Int               @map("proposal_id")
+  supportType   String            @map("support_type")
+  offeredAmount Decimal?          @map("offered_amount") @db.Decimal(12, 2)
+  terms         String            @db.Text
+  expiryDate    DateTime          @map("expiry_date")
+  status        SponsorshipStatus @default(PENDING)
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  project  Project?
+
+  @@map("sponsorships")
+}
+
+// ── 12. Projects (BR-11: unique proposal & unique sponsorship) ──────────────
+model Project {
+  id              Int           @id @default(autoincrement())
+  proposalId      Int           @unique @map("proposal_id")
+  sponsorshipId   Int           @unique @map("sponsorship_id")
+  title           String
+  status          ProjectStatus @default(ACTIVE)
+  completionNotes String        @default("") @map("completion_notes") @db.Text
+  createdAt       DateTime      @default(now()) @map("created_at")
+  completedAt     DateTime?     @map("completed_at")
+
+  proposal    Proposal    @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  sponsorship Sponsorship @relation(fields: [sponsorshipId], references: [id], onDelete: Cascade)
+  milestones  Milestone[]
+  reviews     Review[]
+
+  @@map("projects")
+}
+
+// ── 13. Milestones ──────────────────────────────────────────────────────────
+model Milestone {
+  id              Int             @id @default(autoincrement())
+  projectId       Int             @map("project_id")
+  title           String
+  description     String          @default("") @db.Text
+  dueDate         DateTime        @map("due_date")
+  sortOrder       Int             @default(1) @map("sort_order")
+  status          MilestoneStatus @default(PENDING)
+  submissionNotes String          @default("") @map("submission_notes") @db.Text
+  deliverableLink String          @default("") @map("deliverable_link")
+  reviewNotes     String          @default("") @map("review_notes") @db.Text
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("milestones")
+}
+
+// ── 14. Notifications ───────────────────────────────────────────────────────
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  type      String
+  title     String
+  message   String   @db.Text
+  link      String   @default("")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+// ── 15. Reviews (BR-15: unique project + reviewer) ──────────────────────────
+model Review {
+  id         Int      @id @default(autoincrement())
+  projectId  Int      @map("project_id")
+  reviewerId Int      @map("reviewer_id")
+  rating     Int
+  comment    String   @default("") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reviewer User    @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, reviewerId])
+  @@map("reviews")
+}
+
+// ── 16. Reports ─────────────────────────────────────────────────────────────
+model Report {
+  id              Int              @id @default(autoincrement())
+  reporterId      Int              @map("reporter_id")
+  targetType      ReportTargetType @map("target_type")
+  targetId        Int              @map("target_id")
+  reason          String
+  description     String           @default("") @db.Text
+  status          ReportStatus     @default(OPEN)
+  resolutionNotes String           @default("") @map("resolution_notes") @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+// ── 17. Contact Messages ────────────────────────────────────────────────────
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  subject   String
+  message   String   @db.Text
+  status    String   @default("NEW")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contact_messages")
+}
