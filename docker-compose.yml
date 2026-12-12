@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: nexora-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: nexora
+      MYSQL_USER: nexora
+      MYSQL_PASSWORD: nexora_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - nexora_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "nexora", "-pnexora_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  nexora_mysql_data:

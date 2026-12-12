@@ -2,12 +2,16 @@
   "name": "nexora",
   "version": "1.0.0",
   "private": true,
-  "description": "Companies publish real problems; students present solutions and win sponsorship.",
+  "description": "NEXORA — Connects verified companies with university student graduation project teams.",
   "scripts": {
-    "start": "node backend/server.js",
-    "reset-db": "node backend/reset-db.js"
-  },
-  "engines": {
-    "node": ">=22.13"
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "db:push": "npm --prefix server run db:push",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:seed": "npm --prefix server run db:seed",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "test": "npm --prefix server test"
   }
 }
